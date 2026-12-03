@@ -1,0 +1,11 @@
+[package]
+name = "nativewin"
+version = "2.0.0"
+edition = "0.14"
+kind = "lib"
+description = "Ventanas SDL2 estilo Love2D para Whale: graphics, events, keyboard/mouse"
+license = "MIT"
+authors = ["victios71"]
+readme = "README.md"
+main = "src/lib.whale"
+keywords = ["sdl2", "love2d", "window", "gui", "native", "graphics"]

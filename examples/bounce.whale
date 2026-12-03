@@ -1,0 +1,157 @@
+app Bounce;
+route "/" = H;
+page H { title = "bounce"; body = { div { "nativewin bounce — sea exec --trust" } }; }
+// nativewin 2.0 — SDL2 / Love2D-style windows for Whale
+// Daemon: native/nwin serve  (FIFOs /tmp/nwin.in /tmp/nwin.out)
+// Requires --allow-exec / --trust
+
+const NWIN_VER = 2;
+const NWIN_IN = "/tmp/nwin.in";
+const NWIN_OUT = "/tmp/nwin.out";
+
+fn love_info() ptr {
+  return "nativewin 2.0 · SDL2 · Love2D-style · victios71";
+}
+
+fn nwin_bin() ptr {
+  if (file_exists("native/nwin") == 1) { return "./native/nwin"; }
+  if (file_exists("bin/nwin") == 1) { return "./bin/nwin"; }
+  if (file_exists("/tmp/nwin") == 1) { return "/tmp/nwin"; }
+  return "nwin";
+}
+
+fn nwin_start() i64 {
+  // copy to /tmp if local binary may be noexec
+  if (file_exists("native/nwin") == 1) {
+    shell("cp -f native/nwin /tmp/nwin && chmod 755 /tmp/nwin");
+  }
+  shell("rm -f /tmp/nwin.in /tmp/nwin.out");
+  shell("/tmp/nwin serve /tmp/nwin.in /tmp/nwin.out >/tmp/nwin.log 2>&1 &");
+  sleep(200);
+  return 1;
+}
+
+fn nwin_cmd(line: ptr) ptr {
+  write_file(NWIN_IN, concat(line, "\n"));
+  sleep(20);
+  return read_file(NWIN_OUT);
+}
+
+fn nwin_cmd_wait(line: ptr, ms: i64) ptr {
+  write_file(NWIN_IN, concat(line, "\n"));
+  sleep(ms);
+  return read_file(NWIN_OUT);
+}
+
+// ---- Love2D-like API ----
+fn love_window_set_mode(title: ptr, w: i64, h: i64) ptr {
+  var line: ptr = concat(concat(concat("OPEN ", title), " "), to_str(w));
+  line = concat(concat(line, " "), to_str(h));
+  return nwin_cmd_wait(line, 100);
+}
+
+fn love_graphics_clear(r: i64, g: i64, b: i64) ptr {
+  var line: ptr = concat(concat(concat("CLEAR ", to_str(r)), " "), to_str(g));
+  line = concat(concat(line, " "), to_str(b));
+  return nwin_cmd(line);
+}
+
+fn love_graphics_set_color(r: i64, g: i64, b: i64) ptr {
+  var line: ptr = concat(concat(concat("COLOR ", to_str(r)), " "), to_str(g));
+  line = concat(concat(line, " "), to_str(b));
+  return nwin_cmd(line);
+}
+
+fn love_graphics_set_color4(r: i64, g: i64, b: i64, a: i64) ptr {
+  var line: ptr = concat(concat(concat("COLOR ", to_str(r)), " "), to_str(g));
+  line = concat(concat(line, " "), to_str(b));
+  line = concat(concat(line, " "), to_str(a));
+  return nwin_cmd(line);
+}
+
+fn love_graphics_rectangle(x: i64, y: i64, w: i64, h: i64) ptr {
+  var line: ptr = concat(concat("RECT ", to_str(x)), " ");
+  line = concat(concat(line, to_str(y)), " ");
+  line = concat(concat(line, to_str(w)), " ");
+  line = concat(line, to_str(h));
+  return nwin_cmd(line);
+}
+
+fn love_graphics_rectangle_line(x: i64, y: i64, w: i64, h: i64) ptr {
+  var line: ptr = concat(concat("RECTLINE ", to_str(x)), " ");
+  line = concat(concat(line, to_str(y)), " ");
+  line = concat(concat(line, to_str(w)), " ");
+  line = concat(line, to_str(h));
+  return nwin_cmd(line);
+}
+
+fn love_graphics_circle(x: i64, y: i64, rad: i64) ptr {
+  var line: ptr = concat(concat("CIRCLE ", to_str(x)), " ");
+  line = concat(concat(line, to_str(y)), " ");
+  line = concat(line, to_str(rad));
+  return nwin_cmd(line);
+}
+
+fn love_graphics_line(x1: i64, y1: i64, x2: i64, y2: i64) ptr {
+  var line: ptr = concat(concat("LINE ", to_str(x1)), " ");
+  line = concat(concat(line, to_str(y1)), " ");
+  line = concat(concat(line, to_str(x2)), " ");
+  line = concat(line, to_str(y2));
+  return nwin_cmd(line);
+}
+
+fn love_graphics_present() ptr {
+  return nwin_cmd("PRESENT");
+}
+
+fn love_event_pump(ms: i64) ptr {
+  return nwin_cmd_wait(concat("PUMP ", to_str(ms)), ms + 30);
+}
+
+fn love_keyboard_is_down(name: ptr) ptr {
+  return nwin_cmd(concat("KEY ", name));
+}
+
+fn love_mouse_get() ptr {
+  return nwin_cmd("MOUSE");
+}
+
+fn love_window_set_title(title: ptr) ptr {
+  return nwin_cmd(concat("TITLE ", title));
+}
+
+fn love_quit() ptr {
+  return nwin_cmd("QUIT");
+}
+
+fn love_event_is_quit(ev: ptr) i64 {
+  return contains(ev, "QUIT");
+}
+fn main() i64 {
+  say(love_info());
+  nwin_start();
+  love_window_set_mode("bounce", 480, 320);
+  var x: i64 = 40;
+  var y: i64 = 40;
+  var vx: i64 = 4;
+  var vy: i64 = 3;
+  var i: i64 = 0;
+  while (i < 400) {
+    var ev: ptr = love_event_pump(16);
+    if (love_event_is_quit(ev) == 1) { i = 9999; }
+    x = x + vx;
+    y = y + vy;
+    if (x < 0) { x = 0; vx = 0 - vx; }
+    if (x > 440) { x = 440; vx = 0 - vx; }
+    if (y < 0) { y = 0; vy = 0 - vy; }
+    if (y > 280) { y = 280; vy = 0 - vy; }
+    love_graphics_clear(20, 22, 28);
+    love_graphics_set_color(90, 180, 255);
+    love_graphics_rectangle(x, y, 40, 40);
+    love_graphics_present();
+    i = i + 1;
+  }
+  love_quit();
+  say("done");
+  return 0;
+}
