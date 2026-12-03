@@ -1,0 +1,85 @@
+app NativeDemo;
+route "/" = H;
+page H { title = "nativewin"; body = { div { "run with sea exec --trust" } }; }
+
+// nativewin 1.0 — ventanas nativas X11 para Sea/Whale
+// Binario: native/nwin o bin/nwin o PATH. Requiere --allow-exec/--trust
+
+const NWIN_VER = 1;
+
+fn nwin_info() ptr {
+  return "nativewin 1.0 · X11 · victios71";
+}
+
+fn nwin_bin() ptr {
+  if (file_exists("native/nwin") == 1) { return "./native/nwin"; }
+  if (file_exists("bin/nwin") == 1) { return "./bin/nwin"; }
+  return "nwin";
+}
+
+fn nwin_run(cmd: ptr) ptr {
+  var full: ptr = concat(concat(nwin_bin(), " "), cmd);
+  var sh: ptr = concat(full, " > /tmp/nwin.out 2>/tmp/nwin.err");
+  shell(sh);
+  return read_file("/tmp/nwin.out");
+}
+
+fn nwin_open(title: ptr, w: i64, h: i64) ptr {
+  var cmd: ptr = concat("open ", title);
+  cmd = concat(concat(cmd, " "), to_str(w));
+  cmd = concat(concat(cmd, " "), to_str(h));
+  return trim(nwin_run(cmd));
+}
+
+fn nwin_fill(win: ptr, r: i64, g: i64, b: i64) i64 {
+  var cmd: ptr = concat(concat("fill ", win), " ");
+  cmd = concat(concat(cmd, to_str(r)), " ");
+  cmd = concat(concat(cmd, to_str(g)), " ");
+  cmd = concat(cmd, to_str(b));
+  nwin_run(cmd);
+  return 1;
+}
+
+fn nwin_rect(win: ptr, x: i64, y: i64, w: i64, h: i64, r: i64, g: i64, b: i64) i64 {
+  var cmd: ptr = concat(concat("rect ", win), " ");
+  cmd = concat(concat(cmd, to_str(x)), " ");
+  cmd = concat(concat(cmd, to_str(y)), " ");
+  cmd = concat(concat(cmd, to_str(w)), " ");
+  cmd = concat(concat(cmd, to_str(h)), " ");
+  cmd = concat(concat(cmd, to_str(r)), " ");
+  cmd = concat(concat(cmd, to_str(g)), " ");
+  cmd = concat(cmd, to_str(b));
+  nwin_run(cmd);
+  return 1;
+}
+
+fn nwin_title(win: ptr, title: ptr) i64 {
+  var cmd: ptr = concat(concat(concat("title ", win), " "), title);
+  nwin_run(cmd);
+  return 1;
+}
+
+fn nwin_pump(win: ptr, ms: i64) ptr {
+  return nwin_run(concat(concat(concat("pump ", win), " "), to_str(ms)));
+}
+
+fn nwin_close(win: ptr) i64 {
+  nwin_run(concat("close ", win));
+  return 1;
+}
+
+fn nwin_event_is_close(ev: ptr) i64 { return contains(ev, "CLOSE"); }
+fn nwin_event_is_key(ev: ptr) i64 { return starts_with(trim(ev), "KEY"); }
+fn nwin_event_is_btn(ev: ptr) i64 { return starts_with(trim(ev), "BTN"); }
+fn main() i64 {
+  say(nwin_info());
+  // Sin DISPLAY el open fallará de forma controlada
+  var win: ptr = nwin_open("nativewin-demo", 320, 200);
+  say(win);
+  if (strlen(win) > 0) {
+    nwin_fill(win, 20, 24, 32);
+    nwin_rect(win, 20, 20, 100, 60, 90, 180, 255);
+    nwin_close(win);
+  }
+  return 0;
+}

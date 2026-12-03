@@ -1,0 +1,14 @@
+# krill.toml — package manifest (krill)
+[package]
+name = "nativewin"
+version = "1.0.0"
+edition = "0.14"
+kind = "lib"
+description = "Ventanas nativas X11 para Whale: open/fill/rect/eventos vía binario nwin"
+license = "MIT"
+authors = ["victios71"]
+keywords = ["x11", "window", "gui", "native", "desktop"]
+readme = "README.md"
+main = "src/lib.whale"
+
+[dependencies]
